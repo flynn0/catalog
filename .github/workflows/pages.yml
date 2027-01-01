@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -25,20 +27,26 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Metrics embed
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Generate commit calendars
         uses: lowlighter/metrics@v3.34
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           user: flynn0
           filename: metrics.svg
+          output_action: none
           base: ""
           plugin_calendar: yes
           plugin_calendar_limit: 0
           plugin_isocalendar: yes
           plugin_isocalendar_duration: full-year
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v6
+      - name: Add generated metrics to site
+        run: |
+          test -s /metrics_renders/metrics.svg
+          cp /metrics_renders/metrics.svg ./metrics.svg
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v5
