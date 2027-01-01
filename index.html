@@ -89,11 +89,26 @@
                 <th scope="col">Created</th>
                 <th scope="col">Commits</th>
                 <th scope="col">Size</th>
+                <th scope="col">Language</th>
+                <th scope="col">License</th>
               </tr>
             </thead>
             <tbody id="repository-list"></tbody>
           </table>
         </div>
+      </section>
+
+      <section aria-labelledby="api-heading">
+        <h2 id="api-heading">API</h2>
+        <p>
+          Implements the shared
+          <a href="https://kreier.github.io/catalog/api/v1/openapi.yaml">Catalog API v1 (OpenAPI 3.1.0)</a>
+          specification:
+          <a href="api/v1/catalog.json"><code>/api/v1/catalog.json</code></a> ·
+          <a href="api/v1/contributions.json"><code>/api/v1/contributions.json</code></a> ·
+          <a href="api/v1/status.json"><code>/api/v1/status.json</code></a> ·
+          <a href="repositories.json"><code>/repositories.json</code></a> (legacy).
+        </p>
       </section>
     </main>
     <script>
@@ -111,12 +126,12 @@
         return sizeKb < 1024 ? `${sizeKb.toLocaleString()} KB` : `${(sizeKb / 1024).toFixed(1)} MB`;
       }
 
-      fetch("repositories.json")
+      fetch("api/v1/catalog.json")
         .then((response) => {
           if (!response.ok) throw new Error(`Repository catalog request failed (${response.status})`);
           return response.json();
         })
-        .then(({ generated_at: generatedAt, repositories }) => {
+        .then(({ generated_at: generatedAt, repositories, summary }) => {
           for (const repository of repositories) {
             const row = document.createElement("tr");
             const nameCell = document.createElement("td");
@@ -136,7 +151,9 @@
 
             for (const text of [
               repository.commit_count.toLocaleString(),
-              repositorySize(repository.size_kb)
+              repositorySize(repository.size_kb),
+              repository.primary_language || "—",
+              repository.license || "—",
             ]) {
               const cell = document.createElement("td");
               cell.textContent = text;
@@ -144,8 +161,11 @@
             }
             repositoryList.append(row);
           }
+          const commitsNote = summary && typeof summary.total_commits_default_branch === "number"
+            ? ` · ${summary.total_commits_default_branch.toLocaleString()} commits`
+            : "";
           repositoryStatus.textContent =
-            `${repositories.length} public repositories · Updated ${new Date(generatedAt).toLocaleString()}`;
+            `${repositories.length} public repositories${commitsNote} · Updated ${new Date(generatedAt).toLocaleString()}`;
         })
         .catch((error) => {
           console.error(error);

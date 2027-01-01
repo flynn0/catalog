@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0] - 2027-01-01
+
+### Added
+
+- Added Catalog API v1 static endpoints (`/api/v1/catalog.json`, `/api/v1/contributions.json`) conforming to `https://kreier.github.io/catalog/api/v1/openapi.yaml`.
+- Added `/api/v1/status.json` via `kreier/status-api/.github/actions/generate-status@main`.
+- Added language and license columns plus API links to `index.html`.
+
+### Changed
+
+- Updated `index.html` to consume `/api/v1/catalog.json` while retaining legacy `/repositories.json`.
+- Set `fetch-depth: 0` on `actions/checkout@v7` so status metrics report accurate commit history.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added

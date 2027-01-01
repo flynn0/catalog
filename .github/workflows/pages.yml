@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
@@ -36,7 +38,9 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/index.html
-          python .github/scripts/generate-repository-catalog.py --output _site/repositories.json
+          python3 .github/scripts/generate-repository-catalog.py \
+            --output _site/repositories.json \
+            --api-dir _site/api/v1
 
       - name: Generate account metrics
         uses: lowlighter/metrics@v3.34
@@ -92,6 +96,13 @@ jobs:
 
       - name: Add commit calendar to site
         run: cp /metrics_renders/metrics-calendar.svg _site/metrics-calendar.svg
+
+      - name: Generate /api/v1/status.json (kreier/status-api)
+        uses: kreier/status-api/.github/actions/generate-status@main
+        with:
+          site_dir: ./_site
+          build_type: static
+          source_path: .
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v5
