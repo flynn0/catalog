@@ -3,21 +3,154 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A catalog of repositories with statistics.">
+    <meta name="description" content="Repository catalog and GitHub account activity for flynn0.">
     <title>Catalog</title>
     <style>
-      main { margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
-      img { height: auto; max-width: 100%; }
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        color: #172033;
+        background: #f5f7fb;
+      }
+      body { margin: 0; }
+      main { margin: 0 auto; max-width: 78rem; padding: 2rem clamp(1rem, 4vw, 3rem) 4rem; }
+      h1 { margin-bottom: 0.25rem; }
+      h2 { margin-top: 0; }
+      section { margin-top: 3rem; }
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+      }
+      .metric-card {
+        min-width: 0;
+        padding: 1rem;
+        border: 1px solid #d8deea;
+        border-radius: 0.75rem;
+        background: #fff;
+        box-shadow: 0 0.25rem 1rem rgb(23 32 51 / 5%);
+      }
+      .metric-card h3 { margin: 0 0 0.75rem; }
+      .metric-card img { display: block; width: 100%; height: auto; }
+      .table-scroll { overflow-x: auto; border: 1px solid #d8deea; border-radius: 0.75rem; background: #fff; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      caption { padding: 1rem; text-align: left; color: #536078; }
+      th, td { padding: 0.75rem 1rem; border-top: 1px solid #e6eaf1; white-space: nowrap; }
+      th { color: #536078; font-size: 0.875rem; }
+      a { color: #1558a6; }
+      #repository-status { color: #536078; }
+      @media (max-width: 48rem) {
+        .metrics-grid { grid-template-columns: minmax(0, 1fr); }
+      }
     </style>
   </head>
   <body>
     <main>
       <h1>Catalog</h1>
-      <p>A catalog of repositories with statistics.</p>
-      <section aria-labelledby="commits-heading">
-        <h2 id="commits-heading">Commit activity</h2>
-        <img src="metrics.svg" alt="Isometric commit calendar and full-history commit heatmap for flynn0">
+      <p>A catalog of <a href="https://github.com/flynn0">flynn0</a>'s public repositories and GitHub activity.</p>
+
+      <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading">Commit activity</h2>
+        <div class="metrics-grid">
+          <article class="metric-card">
+            <h3>Current-year commit calendar</h3>
+            <img src="metrics-isocalendar.svg" alt="Full-year isometric commit calendar for flynn0">
+          </article>
+          <article class="metric-card">
+            <h3>All-time commit history</h3>
+            <img src="metrics-calendar.svg" alt="Full-history commit calendar for flynn0">
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="account-heading">
+        <h2 id="account-heading">Account metrics</h2>
+        <div class="metrics-grid">
+          <article class="metric-card">
+            <h3>GitHub account overview</h3>
+            <img src="metrics-account.svg" alt="GitHub account metrics for flynn0">
+          </article>
+          <article class="metric-card">
+            <h3>Languages activity</h3>
+            <img src="metrics-languages.svg" alt="Most-used and recently used programming languages for flynn0">
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="repositories-heading">
+        <h2 id="repositories-heading">Repositories</h2>
+        <p id="repository-status" role="status">Loading public repository statistics…</p>
+        <div class="table-scroll">
+          <table>
+            <caption>Public repositories owned by flynn0. Commit totals cover each repository's default branch.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Repository</th>
+                <th scope="col">Created</th>
+                <th scope="col">Commits</th>
+                <th scope="col">Size</th>
+              </tr>
+            </thead>
+            <tbody id="repository-list"></tbody>
+          </table>
+        </div>
       </section>
     </main>
+    <script>
+      const repositoryList = document.querySelector("#repository-list");
+      const repositoryStatus = document.querySelector("#repository-status");
+
+      function repositoryAge(createdAt) {
+        const days = Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / 86400000));
+        if (days >= 365) return `${Math.floor(days / 365)}y ago`;
+        if (days >= 30) return `${Math.floor(days / 30)}mo ago`;
+        return `${days}d ago`;
+      }
+
+      function repositorySize(sizeKb) {
+        return sizeKb < 1024 ? `${sizeKb.toLocaleString()} KB` : `${(sizeKb / 1024).toFixed(1)} MB`;
+      }
+
+      fetch("repositories.json")
+        .then((response) => {
+          if (!response.ok) throw new Error(`Repository catalog request failed (${response.status})`);
+          return response.json();
+        })
+        .then(({ generated_at: generatedAt, repositories }) => {
+          for (const repository of repositories) {
+            const row = document.createElement("tr");
+            const nameCell = document.createElement("td");
+            const link = document.createElement("a");
+            link.href = repository.html_url;
+            link.textContent = repository.name;
+            nameCell.append(link);
+            row.append(nameCell);
+
+            const createdCell = document.createElement("td");
+            const created = document.createElement("time");
+            created.dateTime = repository.created_at;
+            created.title = new Date(repository.created_at).toLocaleDateString();
+            created.textContent = repositoryAge(repository.created_at);
+            createdCell.append(created);
+            row.append(createdCell);
+
+            for (const text of [
+              repository.commit_count.toLocaleString(),
+              repositorySize(repository.size_kb)
+            ]) {
+              const cell = document.createElement("td");
+              cell.textContent = text;
+              row.append(cell);
+            }
+            repositoryList.append(row);
+          }
+          repositoryStatus.textContent =
+            `${repositories.length} public repositories · Updated ${new Date(generatedAt).toLocaleString()}`;
+        })
+        .catch((error) => {
+          console.error(error);
+          repositoryStatus.textContent = "Repository statistics could not be loaded.";
+        });
+    </script>
   </body>
 </html>

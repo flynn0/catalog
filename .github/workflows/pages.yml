@@ -5,7 +5,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: '17 4 * * *'
+    - cron: '14 3 1 * *'
   workflow_dispatch:
 
 permissions:
@@ -30,28 +30,73 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 
-      - name: Generate commit calendars
+      - name: Prepare site and repository catalog
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          python .github/scripts/generate-repository-catalog.py --output _site/repositories.json
+
+      - name: Generate account metrics
         uses: lowlighter/metrics@v3.34
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           user: flynn0
-          filename: metrics.svg
+          filename: metrics-account.svg
+          output_action: none
+          base: header, activity, community, repositories
+
+      - name: Add account metrics to site
+        run: cp /metrics_renders/metrics-account.svg _site/metrics-account.svg
+
+      - name: Generate language activity
+        uses: lowlighter/metrics@v3.34
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          user: flynn0
+          filename: metrics-languages.svg
+          output_action: none
+          base: ""
+          plugin_languages: yes
+          plugin_languages_indepth: yes
+          plugin_languages_sections: most-used, recently-used
+
+      - name: Add language activity to site
+        run: cp /metrics_renders/metrics-languages.svg _site/metrics-languages.svg
+
+      - name: Generate full-year isometric calendar
+        uses: lowlighter/metrics@v3.34
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          user: flynn0
+          filename: metrics-isocalendar.svg
+          output_action: none
+          base: ""
+          plugin_isocalendar: yes
+          plugin_isocalendar_duration: full-year
+
+      - name: Add isometric calendar to site
+        run: cp /metrics_renders/metrics-isocalendar.svg _site/metrics-isocalendar.svg
+
+      - name: Generate full-history commit calendar
+        uses: lowlighter/metrics@v3.34
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          user: flynn0
+          filename: metrics-calendar.svg
           output_action: none
           base: ""
           plugin_calendar: yes
           plugin_calendar_limit: 0
-          plugin_isocalendar: yes
-          plugin_isocalendar_duration: full-year
 
-      - name: Add generated metrics to site
-        run: |
-          test -s /metrics_renders/metrics.svg
-          cp /metrics_renders/metrics.svg ./metrics.svg
+      - name: Add commit calendar to site
+        run: cp /metrics_renders/metrics-calendar.svg _site/metrics-calendar.svg
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: .
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
