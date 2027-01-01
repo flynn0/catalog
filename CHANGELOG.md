@@ -5,6 +5,7 @@
 ### Added
 
 - Added Catalog API v1 static endpoints (`/api/v1/catalog.json`, `/api/v1/contributions.json`) conforming to `https://kreier.github.io/catalog/api/v1/openapi.yaml`.
+- Added release/tag version lookup (`version` field) to `/api/v1/catalog.json`.
 - Added `/api/v1/status.json` via `kreier/status-api/.github/actions/generate-status@main`.
 - Added language and license columns plus API links to `index.html`.
 

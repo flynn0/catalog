@@ -125,6 +125,30 @@ def count_default_branch_commits(repository: dict[str, Any], token: str) -> int:
     return count
 
 
+def fetch_latest_version(repository: dict[str, Any], token: str) -> str | None:
+    owner = urllib.parse.quote(repository["owner"]["login"])
+    name = urllib.parse.quote(repository["name"])
+    try:
+        release, _ = request_json(f"{API_URL}/repos/{owner}/{name}/releases/latest", token)
+        tag = release.get("tag_name") if isinstance(release, dict) else None
+        if isinstance(tag, str) and tag.strip():
+            return tag.strip()
+    except RuntimeError as error:
+        cause = error.__cause__
+        if not (isinstance(cause, urllib.error.HTTPError) and cause.code == 404):
+            return None
+
+    try:
+        tags, _ = request_json(f"{API_URL}/repos/{owner}/{name}/tags?per_page=1", token)
+        if isinstance(tags, list) and tags and isinstance(tags[0], dict):
+            tag = tags[0].get("name")
+            if isinstance(tag, str) and tag.strip():
+                return tag.strip()
+    except RuntimeError:
+        return None
+    return None
+
+
 def compute_top_languages(repos: list[dict[str, Any]], limit: int = 10) -> list[dict[str, Any]]:
     counts: dict[str, int] = {}
     for repo in repos:
@@ -346,6 +370,7 @@ def build_payloads(token: str) -> tuple[dict[str, Any], dict[str, Any], dict[str
 
     for repo in repositories:
         commit_count = count_default_branch_commits(repo, token)
+        version = fetch_latest_version(repo, token)
         has_pages = bool(repo.get("has_pages"))
         lic_obj = repo.get("license") or {}
         lic_id = lic_obj.get("spdx_id")
@@ -380,7 +405,7 @@ def build_payloads(token: str) -> tuple[dict[str, Any], dict[str, Any], dict[str
                 "primary_language": repo.get("language"),
                 "languages": [],
                 "license": lic_id,
-                "version": None,
+                "version": version,
                 "archived": bool(repo.get("archived")),
                 "fork": bool(repo.get("fork")),
                 "has_pages": has_pages,
