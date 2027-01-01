@@ -25,6 +25,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Metrics embed
+        uses: lowlighter/metrics@v3.34
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          user: flynn0
+          filename: metrics.svg
+          base: ""
+          plugin_calendar: yes
+          plugin_calendar_limit: 0
+          plugin_isocalendar: yes
+          plugin_isocalendar_duration: full-year
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 
