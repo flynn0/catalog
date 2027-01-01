@@ -12,6 +12,7 @@
 
 - Updated `index.html` to consume `/api/v1/catalog.json` while retaining legacy `/repositories.json`.
 - Set `fetch-depth: 0` on `actions/checkout@v7` so status metrics report accurate commit history.
+- Switched `plugin_languages_sections` to `most-used` to avoid an upstream `lowlighter/metrics@v3.34` crash in `RecentAnalyzer.patches` on push events.
 
 ## [1.0.0] - 2027-01-01
 
